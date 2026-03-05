@@ -405,4 +405,4 @@ if __name__ == "__main__":
     print("  Tournament Planner")
     print(f"  Open http://localhost:{port} in your browser")
     print("=" * 60)
-    app.run(debug=True, port=port)
+    app.run(host="0.0.0.0", port=port)
