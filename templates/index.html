@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tournament Planner</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --bg2: #1a1d27;
+            --bg3: #242836;
+            --border: #2e3348;
+            --text: #e4e6f0;
+            --text2: #9ca0b8;
+            --accent: #6c5ce7;
+            --accent2: #a29bfe;
+            --green: #00b894;
+            --red: #e17055;
+            --orange: #fdcb6e;
+            --blue: #74b9ff;
+            --pink: #fd79a8;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .header {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--accent2);
+        }
+        .header-actions { display: flex; gap: 8px; }
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg3);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: var(--border); }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--accent2); }
+        .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+        .btn-green:hover { opacity: 0.85; }
+        .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+        .btn-red:hover { opacity: 0.85; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+        .card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .card h2 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .card-full { grid-column: 1 / -1; }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .stat-row:last-child { border-bottom: none; }
+        .stat-label { color: var(--text2); font-size: 13px; }
+        .stat-value { font-weight: 600; font-size: 14px; }
+
+        .prob-bar {
+            height: 24px;
+            border-radius: 6px;
+            background: var(--bg3);
+            overflow: hidden;
+            margin: 4px 0;
+            position: relative;
+        }
+        .prob-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        .account-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            margin: 2px;
+            border: 1px solid;
+        }
+        .cat-0 { background: rgba(108,92,231,0.15); border-color: rgba(108,92,231,0.3); color: var(--accent2); }
+        .cat-1 { background: rgba(116,185,255,0.15); border-color: rgba(116,185,255,0.3); color: var(--blue); }
+        .cat-2 { background: rgba(253,121,168,0.15); border-color: rgba(253,121,168,0.3); color: var(--pink); }
+        .cat-3 { background: rgba(253,203,110,0.15); border-color: rgba(253,203,110,0.3); color: var(--orange); }
+
+        .rec-card {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .rec-card:hover { border-color: var(--accent); }
+        .rec-card.best { border-color: var(--green); border-width: 2px; }
+        .rec-card.discouraged { border-color: var(--orange); opacity: 0.7; }
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .rec-vs {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .rec-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-best { background: var(--green); color: #fff; }
+        .badge-warn { background: var(--orange); color: #000; }
+
+        .fight-select {
+            background: var(--bg3);
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .fight-select h3 { margin-bottom: 12px; color: var(--accent2); }
+        .fight-accounts {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .fight-account-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg2);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.15s;
+        }
+        .fight-account-btn:hover { border-color: var(--accent); background: var(--bg3); }
+        .fight-account-btn.selected { border-color: var(--green); background: rgba(0,184,148,0.15); }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .round-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--accent);
+            color: #fff;
+            min-width: 24px;
+            text-align: center;
+        }
+        .winner-text { color: var(--green); font-weight: 600; }
+        .loser-text { color: var(--red); text-decoration: line-through; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-overlay { overflow-y: auto; padding: 40px 20px; }
+        .modal {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            min-width: 400px;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            margin: auto;
+            flex-shrink: 0;
+        }
+        .modal h2 { margin-bottom: 16px; }
+        .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+        .input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg3);
+            color: var(--text);
+            font-size: 13px;
+            width: 100%;
+        }
+        .input:focus { outline: none; border-color: var(--accent); }
+
+        .scenario-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .s1 { background: rgba(0,184,148,0.2); color: var(--green); }
+        .s2 { background: rgba(116,185,255,0.2); color: var(--blue); }
+        .s3 { background: rgba(253,203,110,0.2); color: var(--orange); }
+        .s-bad { background: rgba(225,112,85,0.2); color: var(--red); }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text2);
+        }
+        .empty-state h2 { color: var(--text); font-size: 24px; margin-bottom: 12px; }
+        .empty-state p { margin-bottom: 24px; }
+
+        .round-indicator {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+        .round-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            border: 2px solid var(--border);
+            color: var(--text2);
+        }
+        .round-dot.active { border-color: var(--accent); color: var(--accent2); background: rgba(108,92,231,0.15); }
+        .round-dot.done { border-color: var(--green); color: var(--green); background: rgba(0,184,148,0.15); }
+        .round-connector { width: 20px; height: 2px; background: var(--border); }
+
+        .tab-bar { display: flex; gap: 4px; margin-bottom: 16px; }
+        .tab {
+            padding: 8px 16px;
+            border-radius: 8px 8px 0 0;
+            border: 1px solid var(--border);
+            border-bottom: none;
+            background: var(--bg3);
+            color: var(--text2);
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .tab.active { background: var(--bg2); color: var(--text); border-color: var(--accent); }
+
+        .final-banner {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, rgba(108,92,231,0.2), rgba(0,184,148,0.2));
+            border-radius: 12px;
+            border: 2px solid var(--green);
+            margin-bottom: 20px;
+        }
+        .final-banner h2 { font-size: 24px; color: var(--green); margin-bottom: 8px; }
+
+        .accounts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 8px;
+        }
+        .account-card {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 13px;
+        }
+        .account-card .name { font-weight: 600; margin-bottom: 4px; }
+        .account-card .info { color: var(--text2); font-size: 11px; }
+
+        .repechage-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .repechage-btn {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg3);
+            color: var(--text);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+        }
+        .repechage-btn:hover { border-color: var(--accent); }
+        .repechage-btn .name { font-weight: 600; font-size: 14px; }
+        .repechage-btn .info { color: var(--text2); font-size: 12px; margin-top: 4px; }
+
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+            .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div style="display:flex;align-items:center;gap:16px;">
+        <h1>Tournament Planner</h1>
+        <div id="roundIndicator" class="round-indicator"></div>
+    </div>
+    <div class="header-actions">
+        <button class="btn" onclick="showSaveModal()">Sauvegarder</button>
+        <button class="btn" onclick="showLoadModal()">Charger</button>
+        <button class="btn btn-primary" onclick="showInitModal()">Nouveau Tournoi</button>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state">
+        <h2>Bienvenue</h2>
+        <p>Commencez un nouveau tournoi ou chargez une sauvegarde existante.</p>
+        <button class="btn btn-primary" onclick="showInitModal()" style="font-size:16px;padding:12px 32px;">
+            Nouveau Tournoi
+        </button>
+    </div>
+
+    <!-- Tournament content -->
+    <div id="tournamentContent" style="display:none;">
+
+        <!-- Final banner -->
+        <div id="finalBanner" class="final-banner" style="display:none;">
+            <h2 id="finalTitle">Tournoi Termin&eacute; !</h2>
+            <p id="finalText"></p>
+        </div>
+
+        <!-- Repechage panel -->
+        <div id="repechagePanel" class="card card-full" style="display:none;">
+            <h2>Round 3 - Rep&ecirc;chage</h2>
+            <p style="margin-bottom:12px;color:var(--text2);">
+                Vous avez <span id="repechageAliveCount"></span> comptes qualifi&eacute;s pour le Round 3.
+                Souhaitez-vous rep&ecirc;cher un compte &eacute;limin&eacute; ?
+            </p>
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+                <button class="btn btn-green" onclick="showRepechageSelection()">Oui, rep&ecirc;cher un compte</button>
+                <button class="btn" onclick="skipRepechage()">Non, continuer sans rep&ecirc;chage</button>
+            </div>
+            <div id="repechageSelection" style="display:none;">
+                <p style="margin-bottom:8px;color:var(--text2);">S&eacute;lectionnez le compte &agrave; rep&ecirc;cher :</p>
+                <div id="repechageList" class="repechage-list"></div>
+            </div>
+        </div>
+
+        <!-- Main grid -->
+        <div class="grid">
+            <!-- Probabilities card -->
+            <div class="card">
+                <h2>Probabilit&eacute;s Optimales</h2>
+                <div id="probsContent"></div>
+            </div>
+
+            <!-- Status card -->
+            <div class="card">
+                <h2>&Eacute;tat du Tournoi</h2>
+                <div id="statusContent"></div>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="card card-full">
+                <h2>Combat Recommand&eacute;</h2>
+                <div id="recsContent"></div>
+            </div>
+
+            <!-- Fight input -->
+            <div id="fightPanel" class="card card-full" style="display:none;">
+                <h2>Saisir le R&eacute;sultat du Combat</h2>
+                <div id="fightContent"></div>
+            </div>
+
+            <!-- Accounts alive -->
+            <div class="card">
+                <h2>Comptes en Jeu (<span id="aliveCountLabel">0</span>)</h2>
+                <div id="aliveAccounts" class="accounts-grid"></div>
+            </div>
+
+            <!-- Simulation -->
+            <div class="card card-full">
+                <h2>Simulation Monte Carlo</h2>
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label style="font-size:13px;color:var(--text2);">Simulations :</label>
+                        <select id="simCount" class="input" style="width:110px;">
+                            <option value="1000">1 000</option>
+                            <option value="5000" selected>5 000</option>
+                            <option value="10000">10 000</option>
+                            <option value="50000">50 000</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label style="font-size:13px;color:var(--text2);">Rep&ecirc;chage au round 3 :</label>
+                        <select id="simRepechage" class="input" style="width:80px;">
+                            <option value="yes" selected>Oui</option>
+                            <option value="no">Non</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="runSimulation()" id="simBtn">
+                        Lancer la simulation
+                    </button>
+                </div>
+                <div id="simResults" style="color:var(--text2);font-size:13px;">
+                    Configurez et lancez la simulation pour voir les r&eacute;sultats.
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="card">
+                <h2>Historique des Combats</h2>
+                <div id="historyContent" style="max-height:400px;overflow-y:auto;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Init Modal -->
+<div id="initModal" class="modal-overlay">
+    <div class="modal" style="max-width:700px;">
+        <!-- Step 1: Configuration -->
+        <div id="initStep1">
+            <h2>Nouveau Tournoi</h2>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;color:var(--text2);">Propri&eacute;taire 1 :</label>
+                <input class="input" id="owner1Input" value="sofian" style="margin-top:4px;">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;color:var(--text2);">Propri&eacute;taire 2 :</label>
+                <input class="input" id="owner2Input" value="shanna" style="margin-top:4px;">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;color:var(--text2);">Broker 1 :</label>
+                <input class="input" id="broker1Input" value="topstep" style="margin-top:4px;">
+            </div>
+            <div style="margin-bottom:12px;">
+                <label style="font-size:13px;color:var(--text2);">Broker 2 :</label>
+                <input class="input" id="broker2Input" value="mff" style="margin-top:4px;">
+            </div>
+            <div class="grid" style="gap:8px;">
+                <div>
+                    <label style="font-size:13px;color:var(--text2);" id="countLabel1">sofian topstep :</label>
+                    <input class="input" id="count1Input" type="number" value="6" min="0" style="margin-top:4px;">
+                </div>
+                <div>
+                    <label style="font-size:13px;color:var(--text2);" id="countLabel2">sofian mff :</label>
+                    <input class="input" id="count2Input" type="number" value="6" min="0" style="margin-top:4px;">
+                </div>
+                <div>
+                    <label style="font-size:13px;color:var(--text2);" id="countLabel3">shanna topstep :</label>
+                    <input class="input" id="count3Input" type="number" value="4" min="0" style="margin-top:4px;">
+                </div>
+                <div>
+                    <label style="font-size:13px;color:var(--text2);" id="countLabel4">shanna mff :</label>
+                    <input class="input" id="count4Input" type="number" value="4" min="0" style="margin-top:4px;">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('initModal')">Annuler</button>
+                <button class="btn btn-primary" onclick="goToNamingStep()">Suivant &rarr; Nommer les comptes</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Naming accounts -->
+        <div id="initStep2" style="display:none;">
+            <h2>Nommer les Comptes</h2>
+            <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">
+                Donnez un nom &agrave; chaque compte. Les noms par d&eacute;faut sont pr&eacute;-remplis.
+            </p>
+            <div id="namingContent"></div>
+            <div class="modal-actions">
+                <button class="btn" onclick="backToStep1()">&larr; Retour</button>
+                <button class="btn btn-primary" onclick="initTournament()">Cr&eacute;er le Tournoi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Save Modal -->
+<div id="saveModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Sauvegarder le Tournoi</h2>
+        <div style="margin-bottom:12px;">
+            <label style="font-size:13px;color:var(--text2);">Nom de la sauvegarde :</label>
+            <input class="input" id="saveNameInput" placeholder="Mon tournoi" style="margin-top:4px;">
+        </div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('saveModal')">Annuler</button>
+            <button class="btn btn-green" onclick="saveTournament()">Sauvegarder</button>
+        </div>
+    </div>
+</div>
+
+<!-- Load Modal -->
+<div id="loadModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Charger un Tournoi</h2>
+        <div id="loadList"></div>
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('loadModal')">Annuler</button>
+        </div>
+    </div>
+</div>
+
+<!-- Rename Modal -->
+<div id="renameModal" class="modal-overlay">
+    <div class="modal">
+        <h2>Renommer le Compte</h2>
+        <input class="input" id="renameInput" style="margin-bottom:12px;">
+        <input type="hidden" id="renameAccountId">
+        <div class="modal-actions">
+            <button class="btn" onclick="closeModal('renameModal')">Annuler</button>
+            <button class="btn btn-primary" onclick="renameAccount()">Renommer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentState = null;
+let selectedFight = null; // {cat_i, cat_j, acc_a_id, acc_b_id}
+
+// ===== API helpers =====
+async function api(url, method = 'GET', body = null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    return res.json();
+}
+
+// ===== Modal helpers =====
+function showModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+function showInitModal() {
+    updateCountLabels();
+    document.getElementById('initStep1').style.display = 'block';
+    document.getElementById('initStep2').style.display = 'none';
+    showModal('initModal');
+}
+function showSaveModal() { showModal('saveModal'); }
+async function showLoadModal() {
+    const data = await api('/api/saves');
+    const list = document.getElementById('loadList');
+    if (!data.saves || data.saves.length === 0) {
+        list.innerHTML = '<p style="color:var(--text2);">Aucune sauvegarde trouv&eacute;e.</p>';
+    } else {
+        list.innerHTML = data.saves.map(s => `
+            <div class="stat-row" style="cursor:pointer;" onclick="loadTournament('${s.filename}')">
+                <span>${s.filename.replace('.json','')}</span>
+                <span style="font-size:12px;color:var(--text2);">${new Date(s.modified * 1000).toLocaleString('fr-FR')}</span>
+            </div>
+        `).join('');
+    }
+    showModal('loadModal');
+}
+
+function updateCountLabels() {
+    const o1 = document.getElementById('owner1Input').value || 'owner1';
+    const o2 = document.getElementById('owner2Input').value || 'owner2';
+    const b1 = document.getElementById('broker1Input').value || 'broker1';
+    const b2 = document.getElementById('broker2Input').value || 'broker2';
+    document.getElementById('countLabel1').textContent = `${o1} ${b1} :`;
+    document.getElementById('countLabel2').textContent = `${o1} ${b2} :`;
+    document.getElementById('countLabel3').textContent = `${o2} ${b1} :`;
+    document.getElementById('countLabel4').textContent = `${o2} ${b2} :`;
+}
+
+// Update labels on input change
+['owner1Input','owner2Input','broker1Input','broker2Input'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updateCountLabels);
+});
+
+// ===== Naming step helpers =====
+let pendingAccounts = []; // accounts to be named before creation
+
+function getInitConfig() {
+    const o1 = document.getElementById('owner1Input').value.trim();
+    const o2 = document.getElementById('owner2Input').value.trim();
+    const b1 = document.getElementById('broker1Input').value.trim();
+    const b2 = document.getElementById('broker2Input').value.trim();
+    const c1 = parseInt(document.getElementById('count1Input').value) || 0;
+    const c2 = parseInt(document.getElementById('count2Input').value) || 0;
+    const c3 = parseInt(document.getElementById('count3Input').value) || 0;
+    const c4 = parseInt(document.getElementById('count4Input').value) || 0;
+    return { o1, o2, b1, b2, c1, c2, c3, c4 };
+}
+
+function goToNamingStep() {
+    const { o1, o2, b1, b2, c1, c2, c3, c4 } = getInitConfig();
+
+    // Build the list of accounts to name
+    pendingAccounts = [];
+    let idx = 1;
+    const groups = [
+        { owner: o1, broker: b1, count: c1 },
+        { owner: o1, broker: b2, count: c2 },
+        { owner: o2, broker: b1, count: c3 },
+        { owner: o2, broker: b2, count: c4 },
+    ];
+
+    for (const g of groups) {
+        for (let i = 1; i <= g.count; i++) {
+            pendingAccounts.push({
+                id: `C${idx}`,
+                defaultName: `#${i} ${g.owner.substring(0,2)} ${g.broker.substring(0,2)}`,
+                owner: g.owner,
+                broker: g.broker,
+            });
+            idx++;
+        }
+    }
+
+    // Build the naming UI grouped by category
+    let html = '';
+    const catColors = ['cat-0', 'cat-1', 'cat-2', 'cat-3'];
+    let catIdx = 0;
+    for (const g of groups) {
+        if (g.count === 0) { catIdx++; continue; }
+        const catAccs = pendingAccounts.filter(a => a.owner === g.owner && a.broker === g.broker);
+        html += `<div style="margin-bottom:16px;">
+            <div style="margin-bottom:8px;">
+                <span class="account-chip ${catColors[catIdx]}">${g.owner} ${g.broker}</span>
+                <span style="font-size:12px;color:var(--text2);margin-left:8px;">${g.count} comptes</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">`;
+        for (const acc of catAccs) {
+            html += `<div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-size:11px;color:var(--text2);min-width:28px;">${acc.id}</span>
+                <input class="input" id="name_${acc.id}" value="${acc.defaultName}"
+                       style="padding:6px 10px;font-size:13px;"
+                       placeholder="${acc.defaultName}">
+            </div>`;
+        }
+        html += `</div></div>`;
+        catIdx++;
+    }
+
+    document.getElementById('namingContent').innerHTML = html;
+    document.getElementById('initStep1').style.display = 'none';
+    document.getElementById('initStep2').style.display = 'block';
+
+    // Scroll modal to top
+    document.querySelector('#initModal .modal').scrollTop = 0;
+}
+
+function backToStep1() {
+    document.getElementById('initStep1').style.display = 'block';
+    document.getElementById('initStep2').style.display = 'none';
+}
+
+// ===== Tournament operations =====
+async function initTournament() {
+    const { o1, o2, b1, b2, c1, c2, c3, c4 } = getInitConfig();
+
+    const counts = {};
+    counts[`${o1},${b1}`] = c1;
+    counts[`${o1},${b2}`] = c2;
+    counts[`${o2},${b1}`] = c3;
+    counts[`${o2},${b2}`] = c4;
+
+    // Collect custom names from the naming inputs
+    const names = {};
+    for (const acc of pendingAccounts) {
+        const input = document.getElementById(`name_${acc.id}`);
+        if (input && input.value.trim()) {
+            names[acc.id] = input.value.trim();
+        }
+    }
+
+    const data = await api('/api/init', 'POST', {
+        owners: [o1, o2],
+        brokers: [b1, b2],
+        counts: counts,
+        names: names,
+    });
+    closeModal('initModal');
+    currentState = data.state;
+    renderAll();
+}
+
+async function saveTournament() {
+    const name = document.getElementById('saveNameInput').value.trim();
+    await api('/api/save', 'POST', { name });
+    closeModal('saveModal');
+    alert('Sauvegarde effectu\u00e9e !');
+}
+
+async function loadTournament(filename) {
+    const data = await api('/api/load', 'POST', { filename });
+    closeModal('loadModal');
+    currentState = data.state;
+    renderAll();
+}
+
+async function refreshState() {
+    const data = await api('/api/state');
+    if (data.status === 'ok') {
+        currentState = data.state;
+        renderAll();
+    }
+}
+
+async function submitFight(winnerId, loserId) {
+    const data = await api('/api/fight', 'POST', { winner_id: winnerId, loser_id: loserId });
+    if (data.status === 'ok') {
+        currentState = data.state;
+        selectedFight = null;
+        renderAll();
+    } else {
+        alert(data.message);
+    }
+}
+
+async function repechageAccount(accountId) {
+    const data = await api('/api/repechage', 'POST', { account_id: accountId });
+    if (data.status === 'ok') {
+        currentState = data.state;
+        renderAll();
+    }
+}
+
+async function skipRepechage() {
+    const data = await api('/api/skip_repechage', 'POST');
+    if (data.status === 'ok') {
+        currentState = data.state;
+        renderAll();
+    }
+}
+
+async function advanceRound() {
+    const data = await api('/api/advance_round', 'POST');
+    if (data.status === 'ok') {
+        currentState = data.state;
+        renderAll();
+    }
+}
+
+function showRepechageSelection() {
+    document.getElementById('repechageSelection').style.display = 'block';
+}
+
+function showRenameModal(accountId, currentName) {
+    document.getElementById('renameAccountId').value = accountId;
+    document.getElementById('renameInput').value = currentName;
+    showModal('renameModal');
+}
+
+async function renameAccount() {
+    const id = document.getElementById('renameAccountId').value;
+    const name = document.getElementById('renameInput').value.trim();
+    if (!name) return;
+    const data = await api('/api/rename_account', 'POST', { account_id: id, new_name: name });
+    closeModal('renameModal');
+    if (data.status === 'ok') {
+        currentState = data.state;
+        renderAll();
+    }
+}
+
+// ===== Rendering =====
+function getCatClass(owner, broker) {
+    if (!currentState) return 'cat-0';
+    const oi = currentState.owners.indexOf(owner);
+    const bi = currentState.brokers.indexOf(broker);
+    return `cat-${oi * 2 + bi}`;
+}
+
+function getCatClassIdx(idx) {
+    return `cat-${idx}`;
+}
+
+function renderAll() {
+    if (!currentState) {
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('tournamentContent').style.display = 'none';
+        return;
+    }
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('tournamentContent').style.display = 'block';
+
+    renderRoundIndicator();
+    renderProbabilities();
+    renderStatus();
+    renderAliveAccounts();
+    renderHistory();
+    renderRepechagePanel();
+    renderFinalBanner();
+    loadRecommendations();
+}
+
+function renderRoundIndicator() {
+    const r = currentState.current_round;
+    const html = [1, 2, 3].map((n, i) => {
+        let cls = 'round-dot';
+        if (n < r) cls += ' done';
+        else if (n === r) cls += ' active';
+        const connector = i < 2 ? '<div class="round-connector"></div>' : '';
+        return `<div class="${cls}">R${n}</div>${connector}`;
+    }).join('');
+    document.getElementById('roundIndicator').innerHTML = html;
+}
+
+function renderProbabilities() {
+    const p = currentState.optimal_probabilities;
+    const o = currentState.owners;
+    const b = currentState.brokers;
+    const items = [
+        { key: 'S1', label: `S1: ${o[0]} ${b[0]} vs ${o[0]} ${b[1]}`, cls: 's1', color: 'var(--green)' },
+        { key: 'S2', label: `S2: ${o[1]} ${b[0]} vs ${o[1]} ${b[1]}`, cls: 's2', color: 'var(--blue)' },
+        { key: 'S3', label: `S3: Crois\u00e9 ${b[0]} vs ${b[1]}`, cls: 's3', color: 'var(--orange)' },
+        { key: 'undesirable', label: 'Ind\u00e9sirable', cls: 's-bad', color: 'var(--red)' },
+        { key: 'forbidden', label: 'Interdit', cls: 's-bad', color: '#666' },
+    ];
+    const goodTotal = (p.S1 || 0) + (p.S2 || 0) + (p.S3 || 0);
+    let html = `<div class="stat-row"><span class="stat-label">Total acceptable</span><span class="stat-value" style="color:var(--green);">${goodTotal.toFixed(1)}%</span></div>`;
+    for (const item of items) {
+        const val = p[item.key] || 0;
+        html += `
+            <div style="margin-top:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span class="scenario-tag ${item.cls}">${item.label}</span>
+                    <span style="font-weight:600;font-size:14px;">${val.toFixed(1)}%</span>
+                </div>
+                <div class="prob-bar">
+                    <div class="prob-fill" style="width:${Math.max(val, 0.5)}%;background:${item.color};">
+                        ${val > 5 ? val.toFixed(1) + '%' : ''}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    document.getElementById('probsContent').innerHTML = html;
+}
+
+function renderStatus() {
+    const s = currentState;
+    const catEntries = Object.entries(s.category_counts);
+    const fought = s.fought_this_round || [];
+    const foughtCount = fought.length / 2; // each fight marks 2 accounts
+    const availableCount = s.available_count || 0;
+    const totalPairs = Math.floor(s.alive_count / 2);
+
+    let roundProgress = '';
+    if (s.current_round <= 2) {
+        roundProgress = `${Math.floor(foughtCount)} / ${totalPairs} combats ce round`;
+    }
+
+    let html = `
+        <div class="stat-row"><span class="stat-label">Round actuel</span><span class="stat-value">Round ${s.current_round}</span></div>
+        <div class="stat-row"><span class="stat-label">Comptes en jeu</span><span class="stat-value">${s.alive_count}</span></div>
+    `;
+    if (s.current_round <= 2 && !s.is_finished) {
+        html += `<div class="stat-row"><span class="stat-label">Progression round</span><span class="stat-value">${roundProgress}</span></div>`;
+        html += `<div class="stat-row"><span class="stat-label">Disponibles pour combat</span><span class="stat-value" style="color:var(--accent2);">${availableCount}</span></div>`;
+    }
+    html += `<div class="stat-row"><span class="stat-label">Combats effectu\u00e9s (total)</span><span class="stat-value">${s.fight_history.length}</span></div>`;
+
+    html += '<div style="margin-top:12px;"><span class="stat-label">Par cat\u00e9gorie :</span></div>';
+    let catIdx = 0;
+    for (const [name, count] of catEntries) {
+        html += `<div class="stat-row"><span class="account-chip ${getCatClassIdx(catIdx)}">${name}</span><span class="stat-value">${count}</span></div>`;
+        catIdx++;
+    }
+
+    // Manual round advance button (only if there's an odd number of accounts or need to skip)
+    if (!s.is_finished && s.current_round < 3) {
+        html += `<div style="margin-top:12px;"><button class="btn btn-sm" onclick="advanceRound()">Avancer au Round ${s.current_round + 1} manuellement</button></div>`;
+    }
+
+    document.getElementById('statusContent').innerHTML = html;
+}
+
+function renderAliveAccounts() {
+    const accs = currentState.alive_accounts;
+    const fought = currentState.fought_this_round || [];
+    document.getElementById('aliveCountLabel').textContent = accs.length;
+    document.getElementById('aliveAccounts').innerHTML = accs.map(a => {
+        const hasFought = fought.includes(a.id);
+        const opacity = hasFought && currentState.current_round <= 2 ? 'opacity:0.4;' : '';
+        const badge = hasFought && currentState.current_round <= 2
+            ? '<div style="font-size:10px;color:var(--green);margin-top:2px;">Qualifi\u00e9 round suivant</div>'
+            : '';
+        return `
+        <div class="account-card" style="${opacity}" ondblclick="showRenameModal('${a.id}','${a.name.replace(/'/g,"\\'")}')">
+            <div class="name">${a.name}</div>
+            <div class="info"><span class="account-chip ${getCatClass(a.owner, a.broker)}">${a.owner} ${a.broker}</span></div>
+            ${badge}
+            <div class="info" style="margin-top:2px;font-size:10px;">${a.id} &middot; double-clic = renommer</div>
+        </div>`;
+    }).join('');
+}
+
+function renderHistory() {
+    const h = currentState.fight_history;
+    if (h.length === 0) {
+        document.getElementById('historyContent').innerHTML = '<p style="color:var(--text2);font-size:13px;">Aucun combat encore.</p>';
+        return;
+    }
+    document.getElementById('historyContent').innerHTML = h.slice().reverse().map((f, idx) => `
+        <div class="history-item">
+            <span class="round-badge">R${f.round_num}</span>
+            <span class="winner-text">${f.winner ? f.winner.name : '?'}</span>
+            <span style="color:var(--text2);">vs</span>
+            <span class="loser-text">${f.loser ? f.loser.name : '?'}</span>
+        </div>
+    `).join('');
+}
+
+function renderRepechagePanel() {
+    const s = currentState;
+    const panel = document.getElementById('repechagePanel');
+
+    if (s.current_round === 3 && !s.round_3_repechage_done && !s.is_finished) {
+        panel.style.display = 'block';
+        document.getElementById('repechageAliveCount').textContent = s.alive_count;
+
+        const elims = s.eliminated_accounts;
+        document.getElementById('repechageList').innerHTML = elims.map(a => `
+            <button class="repechage-btn" onclick="repechageAccount('${a.id}')">
+                <div class="name">${a.name}</div>
+                <div class="info">${a.owner} ${a.broker}</div>
+            </button>
+        `).join('');
+    } else {
+        panel.style.display = 'none';
+    }
+}
+
+function renderFinalBanner() {
+    const s = currentState;
+    const banner = document.getElementById('finalBanner');
+    if (s.is_finished && s.alive_count === 2) {
+        banner.style.display = 'block';
+        const a = s.alive_accounts[0];
+        const b = s.alive_accounts[1];
+        const scenarioLabels = {
+            'scenario_1': 'Sc\u00e9nario 1 (Meilleur !)',
+            'scenario_2': 'Sc\u00e9nario 2 (Bon)',
+            'scenario_3': 'Sc\u00e9nario 3 (Acceptable)',
+            'undesirable': 'Ind\u00e9sirable',
+            'forbidden': 'Interdit',
+        };
+        document.getElementById('finalTitle').textContent = 'Tournoi Termin\u00e9 !';
+        document.getElementById('finalText').innerHTML = `
+            <strong>${a.name}</strong> (${a.owner} ${a.broker}) vs <strong>${b.name}</strong> (${b.owner} ${b.broker})<br>
+            R\u00e9sultat : <span class="scenario-tag ${s.final_scenario === 'scenario_1' ? 's1' : s.final_scenario === 'scenario_2' ? 's2' : s.final_scenario === 'scenario_3' ? 's3' : 's-bad'}">${scenarioLabels[s.final_scenario] || s.final_scenario}</span>
+        `;
+    } else if (s.is_finished && s.alive_count <= 1) {
+        banner.style.display = 'block';
+        document.getElementById('finalTitle').textContent = 'Tournoi Termin\u00e9';
+        document.getElementById('finalText').textContent = s.alive_count === 1 ? 'Un seul compte restant.' : 'Aucun compte restant.';
+    } else {
+        banner.style.display = 'none';
+    }
+}
+
+async function loadRecommendations() {
+    if (currentState.is_finished) {
+        document.getElementById('recsContent').innerHTML = '<p style="color:var(--text2);">Le tournoi est termin\u00e9.</p>';
+        document.getElementById('fightPanel').style.display = 'none';
+        return;
+    }
+
+    // If round 3 and repechage not done, don't show recs
+    if (currentState.current_round === 3 && !currentState.round_3_repechage_done) {
+        document.getElementById('recsContent').innerHTML = '<p style="color:var(--text2);">Veuillez d\'abord g\u00e9rer le rep\u00eachage avant de continuer les combats.</p>';
+        document.getElementById('fightPanel').style.display = 'none';
+        return;
+    }
+
+    const data = await api('/api/recommendations');
+    if (!data.recommendations || data.recommendations.length === 0) {
+        document.getElementById('recsContent').innerHTML = '<p style="color:var(--text2);">Aucun combat possible.</p>';
+        document.getElementById('fightPanel').style.display = 'none';
+        return;
+    }
+
+    const recs = data.recommendations;
+    let html = '';
+    recs.forEach((rec, idx) => {
+        const isBest = idx === 0;
+        const p = rec.probabilities;
+        html += `
+            <div class="rec-card ${isBest ? 'best' : ''} ${rec.is_discouraged ? 'discouraged' : ''}"
+                 onclick="selectFight(${rec.cat_i}, ${rec.cat_j}, ${JSON.stringify(rec.accounts_i).replace(/"/g, '&quot;')}, ${JSON.stringify(rec.accounts_j).replace(/"/g, '&quot;')})">
+                <div class="rec-header">
+                    <span class="rec-vs">
+                        <span class="account-chip ${getCatClassIdx(rec.cat_i)}">${rec.cat_i_name}</span>
+                        vs
+                        <span class="account-chip ${getCatClassIdx(rec.cat_j)}">${rec.cat_j_name}</span>
+                    </span>
+                    <span>
+                        ${isBest ? '<span class="rec-badge badge-best">RECOMMAND\u00c9</span>' : ''}
+                        ${rec.is_discouraged ? '<span class="rec-badge badge-warn">\u00c0 \u00c9VITER</span>' : ''}
+                    </span>
+                </div>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;">
+                    <span><span class="scenario-tag s1">S1</span> ${p.S1}%</span>
+                    <span><span class="scenario-tag s2">S2</span> ${p.S2}%</span>
+                    <span><span class="scenario-tag s3">S3</span> ${p.S3}%</span>
+                    <span style="color:var(--green);font-weight:600;">Total OK: ${rec.good_total}%</span>
+                </div>
+            </div>
+        `;
+    });
+    document.getElementById('recsContent').innerHTML = html;
+}
+
+function selectFight(catI, catJ, accountsI, accountsJ) {
+    selectedFight = { cat_i: catI, cat_j: catJ };
+    const panel = document.getElementById('fightPanel');
+    panel.style.display = 'block';
+
+    let html = `<p style="margin-bottom:12px;color:var(--text2);">
+        S\u00e9lectionnez les deux comptes pour ce combat, puis cliquez sur le gagnant.
+    </p>`;
+
+    // Account A selection
+    html += `<div class="fight-select">
+        <h3>Compte A (<span class="account-chip ${getCatClassIdx(catI)}">${currentState.owners[Math.floor(catI/2)]} ${currentState.brokers[catI%2]}</span>)</h3>
+        <div class="fight-accounts" id="fightAccsA">`;
+    accountsI.forEach(a => {
+        html += `<button class="fight-account-btn" onclick="selectFightAccount('A','${a.id}',this)">${a.name}</button>`;
+    });
+    html += `</div></div>`;
+
+    // Account B selection
+    html += `<div class="fight-select">
+        <h3>Compte B (<span class="account-chip ${getCatClassIdx(catJ)}">${currentState.owners[Math.floor(catJ/2)]} ${currentState.brokers[catJ%2]}</span>)</h3>
+        <div class="fight-accounts" id="fightAccsB">`;
+    accountsJ.forEach(a => {
+        html += `<button class="fight-account-btn" onclick="selectFightAccount('B','${a.id}',this)">${a.name}</button>`;
+    });
+    html += `</div></div>`;
+
+    html += `<div id="fightWinnerSection" style="display:none;margin-top:12px;">
+        <p style="margin-bottom:8px;font-weight:600;">Qui a gagn\u00e9 ?</p>
+        <div style="display:flex;gap:12px;">
+            <button class="btn btn-green" id="winABtn" onclick="doFight('A')">...</button>
+            <button class="btn btn-green" id="winBBtn" onclick="doFight('B')">...</button>
+        </div>
+    </div>`;
+
+    document.getElementById('fightContent').innerHTML = html;
+    selectedFight.acc_a = null;
+    selectedFight.acc_b = null;
+}
+
+function selectFightAccount(side, accId, btn) {
+    // Toggle selection
+    const container = btn.parentElement;
+    container.querySelectorAll('.fight-account-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+
+    if (side === 'A') selectedFight.acc_a = accId;
+    else selectedFight.acc_b = accId;
+
+    // Find account names
+    if (selectedFight.acc_a && selectedFight.acc_b) {
+        const accA = currentState.alive_accounts.find(a => a.id === selectedFight.acc_a);
+        const accB = currentState.alive_accounts.find(a => a.id === selectedFight.acc_b);
+        document.getElementById('fightWinnerSection').style.display = 'block';
+        document.getElementById('winABtn').textContent = `${accA.name} gagne`;
+        document.getElementById('winBBtn').textContent = `${accB.name} gagne`;
+    }
+}
+
+function doFight(winner) {
+    if (!selectedFight.acc_a || !selectedFight.acc_b) return;
+    const winnerId = winner === 'A' ? selectedFight.acc_a : selectedFight.acc_b;
+    const loserId = winner === 'A' ? selectedFight.acc_b : selectedFight.acc_a;
+    submitFight(winnerId, loserId);
+}
+
+// ===== Monte Carlo Simulation =====
+async function runSimulation() {
+    const btn = document.getElementById('simBtn');
+    const resultsEl = document.getElementById('simResults');
+    const n = parseInt(document.getElementById('simCount').value);
+    const doRepechage = document.getElementById('simRepechage').value === 'yes';
+
+    btn.disabled = true;
+    btn.textContent = 'Calcul en cours...';
+    resultsEl.innerHTML = '<p style="color:var(--text2);">Simulation en cours, veuillez patienter...</p>';
+
+    // Let UI update before heavy computation
+    await new Promise(r => setTimeout(r, 30));
+
+    const data = await api('/api/simulate', 'POST', {
+        n_simulations: n,
+        do_repechage: doRepechage,
+        repechage_at: 5,
+    });
+
+    btn.disabled = false;
+    btn.textContent = 'Lancer la simulation';
+
+    if (data.status !== 'ok') {
+        resultsEl.innerHTML = '<p style="color:var(--red);">Erreur lors de la simulation.</p>';
+        return;
+    }
+
+    const r = data.result;
+    const o = r.owners || currentState.owners;
+    const b = r.brokers || currentState.brokers;
+    const p = r.percentages;
+    const c = r.counts;
+
+    const items = [
+        { key: 'S1', label: `S1 : ${o[0]} ${b[0]} vs ${o[0]} ${b[1]}`, cls: 's1', color: 'var(--green)', desc: 'Meilleur' },
+        { key: 'S2', label: `S2 : ${o[1]} ${b[0]} vs ${o[1]} ${b[1]}`, cls: 's2', color: 'var(--blue)', desc: 'Bon' },
+        { key: 'S3', label: `S3 : Crois\u00e9 ${b[0]}/${b[1]}`, cls: 's3', color: 'var(--orange)', desc: 'Acceptable' },
+        { key: 'undesirable', label: 'Ind\u00e9sirable', cls: 's-bad', color: 'var(--red)', desc: '\u00c0 \u00e9viter' },
+        { key: 'forbidden', label: 'Interdit', cls: 's-bad', color: '#555', desc: 'Jamais' },
+    ];
+
+    let html = `
+        <div style="margin-bottom:16px;padding:12px;background:var(--bg3);border-radius:8px;display:flex;gap:24px;flex-wrap:wrap;">
+            <div><span style="color:var(--text2);font-size:12px;">Simulations</span><div style="font-size:20px;font-weight:700;">${n.toLocaleString('fr-FR')}</div></div>
+            <div><span style="color:var(--text2);font-size:12px;">Total acceptable (S1+S2+S3)</span><div style="font-size:20px;font-weight:700;color:var(--green);">${r.good_total}%</div></div>
+            <div><span style="color:var(--text2);font-size:12px;">Rep\u00eachage simul\u00e9</span><div style="font-size:20px;font-weight:700;">${doRepechage ? 'Oui' : 'Non'}</div></div>
+        </div>
+    `;
+
+    for (const item of items) {
+        const pct = p[item.key] || 0;
+        const cnt = c[item.key] || 0;
+        html += `
+        <div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="scenario-tag ${item.cls}">${item.label}</span>
+                    <span style="font-size:11px;color:var(--text2);">${item.desc}</span>
+                </div>
+                <div style="text-align:right;">
+                    <span style="font-weight:700;font-size:15px;">${pct}%</span>
+                    <span style="font-size:11px;color:var(--text2);margin-left:6px;">(${cnt.toLocaleString('fr-FR')} fois)</span>
+                </div>
+            </div>
+            <div class="prob-bar">
+                <div class="prob-fill" style="width:${Math.max(pct, 0.3)}%;background:${item.color};">
+                    ${pct > 4 ? pct + '%' : ''}
+                </div>
+            </div>
+        </div>`;
+    }
+
+    resultsEl.innerHTML = html;
+}
+
+// ===== Init =====
+refreshState();
+</script>
+
+</body>
+</html>
